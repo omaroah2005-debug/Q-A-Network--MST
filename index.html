@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimum Spanning Tree — Prim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="mark">
+      <div class="glyph">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M4 13L9 4l5 9M4 13h10" stroke="#e9a13b" stroke-width="1.2"/>
+          <circle cx="9" cy="4" r="1.9" fill="#e9a13b"/>
+          <circle cx="4" cy="13" r="1.9" fill="#e9a13b"/>
+          <circle cx="14" cy="13" r="1.9" fill="#e9a13b"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kicker">Quantitative Business Analysis &middot; Network Models</div>
+        <h1>Minimum Spanning Tree &mdash; Prim</h1>
+      </div>
+    </div>
+    <div class="mastmeta">
+      <span>Algorithm <b>Prim</b></span>
+      <span>Graph <b>Undirected</b></span>
+      <span>Nodes <b>2&ndash;15</b></span>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ============ INPUT RAIL ============ -->
+    <aside class="rail">
+
+      <details class="paste" id="paste-box" open>
+        <summary>Paste your numbers</summary>
+        <div class="body">
+          <textarea id="paste-text" spellcheck="false" aria-label="your numbers" placeholder="1  2  16&#10;1  3  9&#10;2  3  12"></textarea>
+          <div class="hint">One connection per line: <code>from to weight</code>. You can also paste a square matrix from Excel (numbers only, 0 = no link).</div>
+          <div id="paste-status" aria-live="polite"></div>
+          <button class="solid" type="button" id="build-from-list">Solve my numbers</button>
+          <div class="row-actions">
+            <button class="linkbtn" type="button" id="example">Try an example</button>
+            <button class="linkbtn muted" type="button" id="close-paste">Hide</button>
+          </div>
+        </div>
+      </details>
+      <div class="or">Or enter them one by one</div>
+
+      <div class="block">
+        <div class="block-head">
+          <span class="num">1.</span><span class="name">Nodes</span><span class="meta">2 &ndash; 15</span>
+        </div>
+        <div class="nodes">
+          <button type="button" id="n-minus" aria-label="one node fewer">&minus;</button>
+          <input type="number" id="node-count" min="2" max="15" step="1" value="" placeholder="&mdash;" aria-label="number of nodes">
+          <button type="button" id="n-plus" aria-label="one node more">+</button>
+          <span class="unit">nodes</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <span class="num">2.</span><span class="name">Connections</span><span class="meta" id="link-count">0 links</span>
+        </div>
+
+        <div class="rows" id="rows-head" hidden>
+          <div class="row" style="border-bottom:1px solid var(--line)">
+            <span class="idx">#</span>
+            <span style="font-size:13px;color:var(--faint);font-weight:600">From</span>
+            <span></span>
+            <span style="font-size:13px;color:var(--faint);font-weight:600">To</span>
+            <span style="font-size:13px;color:var(--faint);font-weight:600">Weight</span>
+            <span></span>
+          </div>
+        </div>
+        <div class="rail-empty" id="rows-empty">Set the number of nodes in <b>step 1</b>, then add each connection here: <b>from</b>, <b>to</b>, <b>weight</b>.</div>
+        <div class="rows" id="rows"></div>
+
+        <div class="row-actions">
+          <button class="linkbtn" type="button" id="add-row">+ Add connection</button>
+          <button class="linkbtn muted" type="button" id="clear-rows">Clear all</button>
+        </div>
+
+        
+
+        <div class="alert err" id="error-box"></div>
+        <div class="alert warn" id="note-box"></div>
+
+        <div class="actions">
+          <button class="solid" type="button" id="solve">Solve &middot; Prim</button>
+          <button class="ghost" type="button" id="clear-all">Clear</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ GRAPH ============ -->
+    <section class="stage">
+      <div class="stage-head">
+        <span class="stage-title">Network</span>
+        <span class="stage-meta" id="graph-meta">n = 7 &middot; m = 0</span>
+      </div>
+      <div class="canvas-wrap">
+        <svg id="graph" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Network graph"></svg>
+        <div class="empty-canvas" id="canvas-empty">The network is drawn here</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="results">
+    <div class="strip">
+      <div class="stat" id="stat-total">
+        <div class="k">Minimum total weight</div>
+        <div class="v">&mdash;</div>
+        <div class="note">sum of the links in the tree</div>
+      </div>
+      <div class="stat" id="stat-links">
+        <div class="k">Links in the tree</div>
+        <div class="v">&mdash;</div>
+        <div class="note">a spanning tree has exactly N &minus; 1</div>
+      </div>
+      <div class="stat" id="stat-status">
+        <div class="k">Status</div>
+        <div class="v small">&mdash;</div>
+        <div class="note">connected / no spanning tree</div>
+      </div>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="t">Edges in the tree</span>
+          <span class="m" id="edges-meta"></span>
+        </div>
+        <div id="tree-table"><p class="mono-dim" style="font-size:14.5px;margin:6px 0">Press Solve to build the tree.</p></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="t">Adjacency matrix</span>
+          <span class="m">0 = no link</span>
+        </div>
+        <div class="matrix" id="matrix"><p class="mono-dim" style="font-size:14.5px;margin:6px 0">&mdash;</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>QBA project &middot; minimum spanning tree</span>
+    <span>Prim&rsquo;s algorithm solver</span>
+  </footer>
+</div>
+<script src="js/script.js"></script>
+</body>
+</html>
